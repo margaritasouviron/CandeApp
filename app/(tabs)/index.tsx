@@ -196,6 +196,10 @@ export default function HomeScreen() {
             </View>
           </View>
 
+          <Pressable style={styles.addRegistro} onPress={() => router.push('/registro')}>
+            <Text style={styles.addRegistroText}>+ Registro</Text>
+          </Pressable>
+
           <View style={styles.navRow}>
             <NavChip label="Calendario" variant="magenta" onPress={() => router.push('/(tabs)/calendar')} />
             <NavChip label="Stats" variant="blush" onPress={() => router.push('/(tabs)/stats')} />
@@ -340,6 +344,14 @@ function createHomeStyles(colors: AppColors) {
     topActions: { flexDirection: 'row', gap: 12, paddingTop: 16 },
     settingsText: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 14 },
     logoutText: { fontFamily: fonts.bodySemi, color: colors.pinkDeep, fontSize: 14 },
+    addRegistro: {
+      backgroundColor: colors.fab,
+      borderRadius: 14,
+      paddingVertical: 14,
+      alignItems: 'center',
+      marginBottom: 8,
+    },
+    addRegistroText: { fontFamily: fonts.bodySemi, color: colors.fabText, fontSize: 16 },
     navRow: { flexDirection: 'row', marginTop: 4, marginHorizontal: -4 },
     sleepShortcut: {
       marginTop: 14,

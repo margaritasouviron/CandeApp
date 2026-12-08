@@ -14,10 +14,10 @@ type Props = {
 function createStyles(colors: AppColors) {
   return StyleSheet.create({
     wrap: {
-      position: 'absolute',
+      position: Platform.OS === 'web' ? ('fixed' as 'absolute') : 'absolute',
       right: 16,
       left: undefined,
-      zIndex: 100,
+      zIndex: 1000,
       elevation: 8,
     },
     btn: {

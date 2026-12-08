@@ -62,7 +62,7 @@ WHERE NOT EXISTS (
 -- ─── 6. Crear enfermeras (DESPUÉS de la administradora) ───
 -- Desde la app: Settings → Perfiles → Agregar perfil (correo + nombre).
 -- La persona entra en «Crear cuenta» con ese correo y elige su contraseña.
--- Migraciones de perfiles: 026 → 027 → 032 → 033 → 034 → 035 (corregir cantidad de stock).
+-- Migraciones de perfiles: 026 → 027 → 032 → 033 → 034 → 035 → 036 → 037 → 038 (gases y agua en la comida).
 -- (Alternativa: Authentication → Add user; hace falta invitación en profile_invites tras 027.)
 
 -- ─── 7. Desactivar registro público (recomendado) ───

@@ -1,5 +1,6 @@
 export const EVENT_TYPES = [
   'comida',
+  'sacar_gases',
   'medicacion',
   'proteina',
   'limpieza_boton',
@@ -24,6 +25,7 @@ export type EventType = (typeof EVENT_TYPES)[number];
 /** Tipos disponibles en la pantalla Registro */
 export const REGISTRO_TIPOS = [
   'comida',
+  'sacar_gases',
   'medicacion',
   'proteina',
   'limpieza_boton',
@@ -68,12 +70,14 @@ export function isInstantEventType(tipo: string): boolean {
     tipo === 'proteina' ||
     tipo === 'limpieza_boton' ||
     tipo === 'cambio_panal' ||
-    tipo === 'gotitas_ojos'
+    tipo === 'gotitas_ojos' ||
+    tipo === 'sacar_gases'
   );
 }
 
 export const EVENT_LABELS: Record<EventType, string> = {
   comida: 'Comida',
+  sacar_gases: 'Sacar gases',
   medicacion: 'Medicación',
   proteina: 'Proteína',
   limpieza_boton: 'Limpieza botón',
@@ -96,6 +100,7 @@ export const EVENT_LABELS: Record<EventType, string> = {
 /** Acentos para bloques puntuales y leyenda */
 export const EVENT_COLORS: Record<EventType, string> = {
   comida: '#FB923C',
+  sacar_gases: '#0F766E',
   medicacion: '#38BDF8',
   proteina: '#CA8A04',
   limpieza_boton: '#65A30D',
@@ -130,6 +135,16 @@ export const EVENT_SHADE_COLORS: Partial<Record<EventType, string>> = {
 export const SCHEDULED_MUTED = 'rgba(56, 189, 248, 0.35)';
 
 export const TERAPIA_PRESETS = ['musicoterapia', 'kinesiologia'] as const;
+
+export const GASES_NIVELES = ['mucho', 'medio', 'poco'] as const;
+export type GasesNivel = (typeof GASES_NIVELES)[number];
+
+export function formatGasesNivel(nivel: string) {
+  if (nivel === 'mucho') return 'Mucho';
+  if (nivel === 'medio') return 'Medio';
+  if (nivel === 'poco') return 'Poco';
+  return nivel;
+}
 
 function hexToRgba(hex: string, alpha: number) {
   const h = hex.replace('#', '');

@@ -16,11 +16,14 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../lib/auth';
 import {
   EVENT_LABELS,
+  formatGasesNivel,
+  GASES_NIVELES,
   REGISTRO_TIPOS,
   TERAPIA_PRESETS,
   isDurationEventType,
   registroChipColors,
   SLEEP_EVENT_TYPE,
+  type GasesNivel,
   type RegistroTipo,
 } from '../lib/eventTypes';
 import {
@@ -159,6 +162,8 @@ export default function RegistroScreen() {
   const [comidaFormato, setComidaFormato] = useState<'sopa' | 'jugo'>('sopa');
   const [comidaMl, setComidaMl] = useState('');
   const [comidaVelocidad, setComidaVelocidad] = useState('');
+  const [dioAgua, setDioAgua] = useState(false);
+  const [gasesNivel, setGasesNivel] = useState<GasesNivel>('medio');
   const [rangeStart, setRangeStart] = useState('09:00');
   const [rangeEnd, setRangeEnd] = useState('10:00');
   const [turnoMedico, setTurnoMedico] = useState('');
@@ -703,6 +708,26 @@ export default function RegistroScreen() {
           }
         }
         await saveDurationLog(patient.id, tipo, rangeStart, rangeEnd, subtipo);
+      } else if (tipo === 'sacar_gases') {
+        const authorship = careAuthorship();
+        const when = parseTimeOnDate(eventDate, hora);
+        const { data: log, error: logError } = await supabase
+          .from('care_logs')
+          .insert({
+            patient_id: patient.id,
+            tipo: 'sacar_gases',
+            registrado_por: authorship.registrado_por,
+            realizado_por: authorship.realizado_por,
+            registrado_en: when.toISOString(),
+          })
+          .select('id')
+          .single();
+        if (logError) throw logError;
+        const { error: obsError } = await supabase.from('observations').insert({
+          care_log_id: log.id,
+          contenido: formatGasesNivel(gasesNivel),
+        });
+        if (obsError) throw obsError;
       } else if (tipo === 'comida') {
         const when = parseTimeOnDate(eventDate, hora);
         const authorship = careAuthorship();
@@ -728,6 +753,7 @@ export default function RegistroScreen() {
               tipoComida: comidaFormato,
               mililitros: ml,
               velocidadMlH: velocidadMlH ?? null,
+              dioAgua,
             },
             { realizado_por: authorship.realizado_por }
           );
@@ -771,10 +797,12 @@ export default function RegistroScreen() {
             ? `Medicación registrada. Próxima dosis: ${formatDateTime(proximaDosis.toISOString())}`
             : isDurationEventType(tipo)
                 ? `${EVENT_LABELS[tipo]} registrado (${rangeStart} – ${rangeEnd})`
+                : tipo === 'sacar_gases'
+                  ? `Sacar gases: ${formatGasesNivel(gasesNivel)} (${hora})`
                 : tipo === 'comida'
                 ? activeMeal
                   ? `Botón desconectado (${hora})`
-                  : `Botón conectado: ${comidaFormato === 'sopa' ? 'sopa' : 'jugo'}, ${comidaMl} ml`
+                  : `Botón conectado: ${comidaFormato === 'sopa' ? 'sopa' : 'jugo'}, ${comidaMl} ml${dioAgua ? ', con agua' : ', sin agua'}`
                 : isStockConsumptionEventType(tipo)
                   ? `${EVENT_LABELS[tipo]} registrada. Stock actualizado.`
                   : 'Evento agregado correctamente';
@@ -797,7 +825,7 @@ export default function RegistroScreen() {
                     : 'No se pudo guardar (permisos). Revisá tu rol en Supabase.'
                 : /medical_appointments|turno_medico/i.test(msg)
                   ? 'Falta aplicar supabase/migrations/030_turno_medico_enum.sql y 031_medical_appointments.sql en Supabase.'
-                  : /proteina|limpieza_boton|cambio_panal|gotitas|inventory_consumption|enum|42703|22P02/i.test(msg)
+                  : /sacar_gases|proteina|limpieza_boton|cambio_panal|gotitas|inventory_consumption|enum|42703|22P02/i.test(msg)
                     ? 'Falta una migración en Supabase o el tipo de evento no existe en la base.'
                     : msg.trim() || 'No se pudo guardar el registro';
       setSaveError(friendly);
@@ -963,6 +991,7 @@ export default function RegistroScreen() {
                   {activeMeal.velocidadMlH != null && activeMeal.velocidadMlH > 0
                     ? ` · ${activeMeal.velocidadMlH} ml/h`
                     : ''}
+                  {activeMeal.dioAgua === true ? ' · con agua' : activeMeal.dioAgua === false ? ' · sin agua' : ''}
                 </Text>
               </View>
             ) : (
@@ -982,6 +1011,17 @@ export default function RegistroScreen() {
                     return (
                       <Pressable key={f} onPress={() => setComidaFormato(f)} style={[styles.chip, chip.chip]}>
                         <Text style={[styles.chipText, chip.text]}>{f === 'sopa' ? 'Sopa' : 'Jugo'}</Text>
+                    </Pressable>
+                  );
+                  })}
+                </View>
+                <Text style={styles.label}>¿Se le dio agua?</Text>
+                <View style={styles.chips}>
+                  {([true, false] as const).map((value) => {
+                    const chip = tipoChipStyle(dioAgua === value, 'comida');
+                    return (
+                      <Pressable key={value ? 'si' : 'no'} onPress={() => setDioAgua(value)} style={[styles.chip, chip.chip]}>
+                        <Text style={[styles.chipText, chip.text]}>{value ? 'Sí' : 'No'}</Text>
                       </Pressable>
                     );
                   })}
@@ -1009,6 +1049,30 @@ export default function RegistroScreen() {
             <Text style={styles.label}>
               {activeMeal ? 'Se desconectó el botón a las' : 'Se conectó el botón a las'}
             </Text>
+            <TextInput
+              style={styles.input}
+              value={hora}
+              onChangeText={setHora}
+              placeholder="HH:MM"
+              placeholderTextColor={colors.textMuted}
+            />
+          </>
+        )}
+
+        {tipo === 'sacar_gases' && (
+          <>
+            <Text style={styles.label}>Cantidad</Text>
+            <View style={styles.chips}>
+              {GASES_NIVELES.map((nivel) => {
+                const chip = tipoChipStyle(gasesNivel === nivel, 'sacar_gases');
+                return (
+                  <Pressable key={nivel} onPress={() => setGasesNivel(nivel)} style={[styles.chip, chip.chip]}>
+                    <Text style={[styles.chipText, chip.text]}>{formatGasesNivel(nivel)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.label}>Hora</Text>
             <TextInput
               style={styles.input}
               value={hora}

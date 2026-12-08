@@ -193,9 +193,6 @@ export default function CalendarScreen() {
       <View style={styles.flex}>
         <View style={styles.header}>
           <TabHeader title="Calendario" subtitle="Registros y medicación" />
-          <Pressable style={styles.addRegistro} onPress={() => router.push('/registro')}>
-            <Text style={styles.addRegistroText}>+ Registro</Text>
-          </Pressable>
         </View>
 
         {toast ? (
@@ -371,15 +368,7 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { paddingHorizontal: 16 },
-  addRegistro: {
-    backgroundColor: colors.fab,
-    borderRadius: 14,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  addRegistroText: { fontFamily: fonts.bodySemi, color: colors.fabText, fontSize: 16 },
+  header: { paddingHorizontal: 4 },
   toast: {
     marginHorizontal: 16,
     marginBottom: 6,

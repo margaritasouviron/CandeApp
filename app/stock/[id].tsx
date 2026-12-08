@@ -21,6 +21,7 @@ import {
   fetchInventoryItemDetail,
   fetchInventoryPurchases,
   updateInventoryItem,
+  updateInventoryStock,
   type InventoryAdquisicion,
   type InventoryClasificacion,
   type InventoryItem,
@@ -52,6 +53,9 @@ export default function StockItemDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [adjustingQty, setAdjustingQty] = useState(false);
+  const [draftQty, setDraftQty] = useState('');
+  const [qtyError, setQtyError] = useState<string | null>(null);
   const [draftMinima, setDraftMinima] = useState('');
   const [draftUnidad, setDraftUnidad] = useState('');
   const [draftClasificacion, setDraftClasificacion] = useState<InventoryClasificacion>('insumo');
@@ -121,6 +125,38 @@ export default function StockItemDetailScreen() {
     }
   };
 
+  const startQtyAdjust = () => {
+    if (!item) return;
+    setDraftQty(String(Number(item.cantidad_actual)));
+    setQtyError(null);
+    setAdjustingQty(true);
+  };
+
+  const saveQty = async () => {
+    if (!item) return;
+    const cantidad = parseFloat(draftQty.replace(',', '.'));
+    if (!Number.isFinite(cantidad) || cantidad < 0) {
+      setQtyError('Indicá una cantidad válida (0 o más)');
+      return;
+    }
+    setSaving(true);
+    setQtyError(null);
+    try {
+      await updateInventoryStock(item.id, cantidad);
+      setAdjustingQty(false);
+      await load();
+    } catch (e) {
+      const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
+      setQtyError(
+        /row-level security|42501|permiso/i.test(msg)
+          ? 'No se pudo actualizar. Ejecutá supabase/migrations/035_inventory_set_quantity.sql en Supabase.'
+          : msg.trim() || 'No se pudo actualizar la cantidad'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const confirmDelete = () => {
     if (!item) return;
     Alert.alert('Borrar insumo', `¿Eliminar «${item.nombre}» del inventario?`, [
@@ -163,6 +199,38 @@ export default function StockItemDetailScreen() {
               clasificacion={item.clasificacion}
               adquisicionLabel={item.adquisicion ? ADQUISICION_LABELS[item.adquisicion] : null}
             />
+
+            {!adjustingQty ? (
+              <Pressable style={styles.qtyBtn} onPress={startQtyAdjust}>
+                <Text style={styles.qtyBtnText}>Actualizar cantidad</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.editPanel}>
+                <Text style={styles.label}>Cantidad real ({item.unidad})</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftQty}
+                  onChangeText={setDraftQty}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={colors.textMuted}
+                />
+                <Text style={styles.hint}>Reemplaza lo que figura ahora. No suma una compra.</Text>
+                {qtyError ? <Text style={styles.qtyError}>{qtyError}</Text> : null}
+                <View style={styles.editActions}>
+                  <Pressable onPress={() => setAdjustingQty(false)} disabled={saving}>
+                    <Text style={styles.cancelText}>Cancelar</Text>
+                  </Pressable>
+                  <Pressable style={styles.saveBtn} onPress={() => void saveQty()} disabled={saving}>
+                    {saving ? (
+                      <ActivityIndicator color={colors.white} size="small" />
+                    ) : (
+                      <Text style={styles.saveBtnText}>Guardar</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </View>
+            )}
 
             {isOrganizador && !editing ? (
               <Pressable style={styles.editBtn} onPress={startEdit}>
@@ -257,6 +325,17 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 40 },
   empty: { fontFamily: fonts.body, color: colors.textMuted, marginTop: 16 },
   sectionTitle: { fontFamily: fonts.title, fontSize: 17, color: colors.text, marginTop: 24, marginBottom: 10 },
+  qtyBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    backgroundColor: colors.greenDark,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+  },
+  qtyBtnText: { fontFamily: fonts.bodySemi, color: colors.white, fontSize: 14 },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 8 },
+  qtyError: { fontFamily: fonts.body, fontSize: 13, color: colors.error, marginTop: 8 },
   editBtn: {
     alignSelf: 'flex-start',
     marginTop: 8,

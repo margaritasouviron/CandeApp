@@ -276,16 +276,23 @@ export async function deleteInventoryItem(itemId: string) {
   if (error) throw error;
 }
 
-/** Ajuste manual del stock (p. ej. consumo no registrado). Solo organizadora en la UI. */
+/** Corrige la cantidad real que hay (no suma una compra). */
 export async function updateInventoryStock(itemId: string, cantidadActual: number) {
   if (!Number.isFinite(cantidadActual) || cantidadActual < 0) {
     throw new Error('Indica una cantidad válida (0 o más)');
   }
-  const { error } = await supabase
+  const { error } = await supabase.rpc('set_inventory_quantity', {
+    p_item_id: itemId,
+    p_cantidad: cantidadActual,
+  });
+  if (!error) return;
+  if (!/set_inventory_quantity|42883|PGRST202/i.test(error.message)) throw error;
+
+  const { error: directError } = await supabase
     .from('inventory_items')
     .update({ cantidad_actual: cantidadActual })
     .eq('id', itemId);
-  if (error) throw error;
+  if (directError) throw directError;
 }
 
 export function filterInventoryItems(

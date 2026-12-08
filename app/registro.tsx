@@ -951,7 +951,7 @@ export default function RegistroScreen() {
             <Text style={styles.label}>Insumos a descontar del stock</Text>
             <Text style={styles.hint}>
               {tipo === 'proteina'
-                ? 'Cada proteína descuenta 1,5 viales de Cprotin, además del resto de insumos.'
+                ? 'Cada proteína descuenta 1,5 viales de Ceprotin, además del resto de insumos.'
                 : 'Valores sugeridos desde la planilla; podés ajustar cada cantidad.'}
             </Text>
             {stockLinesLoading ? (

@@ -43,16 +43,23 @@ export type StockConsumptionLine = {
   cantidad: number;
 };
 
-/** Cada registro de proteína descuenta esta cantidad de Cprotin. */
-export const CPROTIN_VIALES_POR_PROTEINA = 1.5;
+/** Cada registro de proteína descuenta esta cantidad de Ceprotin. */
+export const CEPROTIN_VIALES_POR_PROTEINA = 1.5;
 
-export function isCprotinItemName(nombre: string) {
-  const key = nombre
+function stockNameKey(nombre: string) {
+  return nombre
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
-  return key.includes('cprotin');
+}
+
+/** Acepta Ceprotin y la variante sin e, y prioriza el nombre bien escrito. */
+export function findCeprotinItem<T extends { nombre: string }>(items: T[]): T | undefined {
+  return (
+    items.find((item) => stockNameKey(item.nombre).includes('ceprotin')) ??
+    items.find((item) => stockNameKey(item.nombre).includes('cprotin'))
+  );
 }
 
 export async function fetchStockConsumptionDefaults(
@@ -74,18 +81,18 @@ export async function fetchStockConsumptionDefaults(
     .filter((line) => line.defaultQty > 0);
 
   if (tipo === 'proteina') {
-    const cprotin = items.find((item) => isCprotinItemName(item.nombre));
-    if (cprotin) {
-      const existing = lines.find((line) => line.itemId === cprotin.id);
+    const ceprotin = findCeprotinItem(items);
+    if (ceprotin) {
+      const existing = lines.find((line) => line.itemId === ceprotin.id);
       if (existing) {
-        existing.defaultQty = CPROTIN_VIALES_POR_PROTEINA;
-        existing.unidad = cprotin.unidad || 'vial';
+        existing.defaultQty = CEPROTIN_VIALES_POR_PROTEINA;
+        existing.unidad = ceprotin.unidad || 'vial';
       } else {
         lines.push({
-          itemId: cprotin.id,
-          nombre: cprotin.nombre,
-          unidad: cprotin.unidad || 'vial',
-          defaultQty: CPROTIN_VIALES_POR_PROTEINA,
+          itemId: ceprotin.id,
+          nombre: ceprotin.nombre,
+          unidad: ceprotin.unidad || 'vial',
+          defaultQty: CEPROTIN_VIALES_POR_PROTEINA,
         });
       }
     }
@@ -105,20 +112,20 @@ export async function saveCareLogWithStockConsumption(params: {
   const activeLines = params.lines.filter((l) => l.cantidad > 0);
   if (params.tipo === 'proteina') {
     const items = await fetchInventory(params.patientId);
-    const cprotin = items.find((item) => isCprotinItemName(item.nombre));
-    if (!cprotin) {
-      throw new Error('No está Cprotin en el stock. Ejecutá supabase/migrations/040_cprotin_proteina.sql en Supabase.');
+    const ceprotin = findCeprotinItem(items);
+    if (!ceprotin) {
+      throw new Error('No está Ceprotin en el stock. Ejecutá supabase/migrations/041_ceprotin_proteina.sql en Supabase.');
     }
-    const line = activeLines.find((l) => l.itemId === cprotin.id);
+    const line = activeLines.find((l) => l.itemId === ceprotin.id);
     if (line) {
-      line.cantidad = CPROTIN_VIALES_POR_PROTEINA;
-      line.unidad = cprotin.unidad || 'vial';
+      line.cantidad = CEPROTIN_VIALES_POR_PROTEINA;
+      line.unidad = ceprotin.unidad || 'vial';
     } else {
       activeLines.push({
-        itemId: cprotin.id,
-        nombre: cprotin.nombre,
-        unidad: cprotin.unidad || 'vial',
-        cantidad: CPROTIN_VIALES_POR_PROTEINA,
+        itemId: ceprotin.id,
+        nombre: ceprotin.nombre,
+        unidad: ceprotin.unidad || 'vial',
+        cantidad: CEPROTIN_VIALES_POR_PROTEINA,
       });
     }
   }

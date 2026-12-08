@@ -143,21 +143,28 @@ export default function StockScreen() {
           ) : (
             <View style={styles.list}>
               {filtered.map((item) => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => router.push(`/stock/${item.id}`)}
-                  style={({ pressed }) => [styles.itemPress, pressed && styles.itemPressActive]}
-                >
-                  <StockBar
-                    nombre={item.nombre}
-                    actual={Number(item.cantidad_actual)}
-                    minima={Number(item.cantidad_minima)}
-                    consumoMensual={Number(item.consumo_mensual ?? 0)}
-                    presentacion={item.presentacion}
-                    unidad={item.unidad}
-                    clasificacion={item.clasificacion}
-                  />
-                </Pressable>
+                <View key={item.id} style={styles.itemBlock}>
+                  <Pressable
+                    onPress={() => router.push(`/stock/${item.id}`)}
+                    style={({ pressed }) => [styles.itemPress, pressed && styles.itemPressActive]}
+                  >
+                    <StockBar
+                      nombre={item.nombre}
+                      actual={Number(item.cantidad_actual)}
+                      minima={Number(item.cantidad_minima)}
+                      consumoMensual={Number(item.consumo_mensual ?? 0)}
+                      presentacion={item.presentacion}
+                      unidad={item.unidad}
+                      clasificacion={item.clasificacion}
+                    />
+                  </Pressable>
+                  <Pressable
+                    style={styles.qtyBtn}
+                    onPress={() => router.push(`/stock/${item.id}?ajustar=1`)}
+                  >
+                    <Text style={styles.qtyBtnText}>Actualizar cantidad</Text>
+                  </Pressable>
+                </View>
               ))}
             </View>
           )}
@@ -214,6 +221,18 @@ function createStyles(colors: AppColors) {
     filterChipText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.text },
     filterChipTextActive: { color: colors.white },
     list: { paddingHorizontal: 20 },
+    itemBlock: { marginBottom: 8 },
+    qtyBtn: {
+      alignSelf: 'stretch',
+      marginTop: -4,
+      marginBottom: 12,
+      backgroundColor: colors.greenDark,
+      borderRadius: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 18,
+      alignItems: 'center',
+    },
+    qtyBtnText: { fontFamily: fonts.bodySemi, color: colors.onPrimary, fontSize: 15 },
     itemPress: { marginBottom: 0, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null) },
     itemPressActive: { opacity: 0.92 },
     empty: { fontFamily: fonts.body, color: colors.textMuted, paddingHorizontal: 20, lineHeight: 22 },

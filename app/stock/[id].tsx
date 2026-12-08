@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useAppColors } from '../../lib/ThemeModeProvider';
 import { StockBar } from '../../components/StockBar';
 import { BackButton } from '../../components/BackButton';
 import { useAuth } from '../../lib/auth';
@@ -43,7 +44,8 @@ function formatPurchaseDate(iso: string) {
 }
 
 export default function StockItemDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, ajustar } = useLocalSearchParams<{ id: string; ajustar?: string }>();
+  const theme = useAppColors();
   const { session, role } = useAuth();
   const router = useRouter();
   const isOrganizador = role === 'organizador';
@@ -76,11 +78,16 @@ export default function StockItemDetailScreen() {
         setDraftUnidad(detail.unidad);
         setDraftClasificacion(detail.clasificacion);
         setDraftAdquisicion(detail.adquisicion);
+        setDraftQty(String(Number(detail.cantidad_actual)));
       }
     } finally {
       setLoading(false);
     }
   }, [id]);
+
+  useEffect(() => {
+    if (ajustar === '1') setAdjustingQty(true);
+  }, [ajustar]);
 
   useEffect(() => {
     if (session && id) void load();
@@ -201,8 +208,8 @@ export default function StockItemDetailScreen() {
             />
 
             {!adjustingQty ? (
-              <Pressable style={styles.qtyBtn} onPress={startQtyAdjust}>
-                <Text style={styles.qtyBtnText}>Actualizar cantidad</Text>
+              <Pressable style={[styles.qtyBtn, { backgroundColor: theme.greenDark }]} onPress={startQtyAdjust}>
+                <Text style={[styles.qtyBtnText, { color: theme.onPrimary }]}>Actualizar cantidad</Text>
               </Pressable>
             ) : (
               <View style={styles.editPanel}>
@@ -326,14 +333,14 @@ const styles = StyleSheet.create({
   empty: { fontFamily: fonts.body, color: colors.textMuted, marginTop: 16 },
   sectionTitle: { fontFamily: fonts.title, fontSize: 17, color: colors.text, marginTop: 24, marginBottom: 10 },
   qtyBtn: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    backgroundColor: colors.greenDark,
+    alignSelf: 'stretch',
+    marginTop: 4,
     borderRadius: 10,
-    paddingVertical: 10,
+    paddingVertical: 14,
     paddingHorizontal: 18,
+    alignItems: 'center',
   },
-  qtyBtnText: { fontFamily: fonts.bodySemi, color: colors.white, fontSize: 14 },
+  qtyBtnText: { fontFamily: fonts.bodySemi, fontSize: 16 },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 8 },
   qtyError: { fontFamily: fonts.body, fontSize: 13, color: colors.error, marginTop: 8 },
   editBtn: {

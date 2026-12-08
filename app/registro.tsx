@@ -61,7 +61,7 @@ import { returnToCalendarAfterSave } from '../lib/calendarNavigation';
 import { saveMedicalTurno } from '../lib/medicalAppointments';
 import { resolveCareLogAuthorship } from '../lib/careLogAuthorship';
 import { firstSearchParam } from '../lib/routeParams';
-import { fetchCaregiverProfiles, type AppProfile } from '../lib/profiles';
+import { displayCaregiverName, fetchCaregiverProfiles, type AppProfile } from '../lib/profiles';
 import { useThemeMode } from '../lib/ThemeModeProvider';
 import { colors } from '../lib/theme';
 import { fonts } from '../lib/typography';
@@ -271,7 +271,10 @@ export default function RegistroScreen() {
       if (role === 'standby') {
         void fetchCaregiverProfiles()
           .then(setCaregivers)
-          .catch(() => setCaregivers([]));
+          .catch((e) => {
+            console.warn('[registro] fetchCaregiverProfiles', e);
+            setCaregivers([]);
+          });
       }
     });
   }, [session, role, loadPrescriptions, loadActiveSleep, loadActiveMeal]);
@@ -787,7 +790,11 @@ export default function RegistroScreen() {
             : msg.includes('completando este registro')
               ? msg
               : /row-level security|rx_insert|42501/i.test(msg)
-                ? 'No se pudo guardar (permisos). Revisá tu rol en Supabase.'
+                ? tipo === 'medicacion' && isInventoryMed
+                  ? 'No se pudo registrar la medicación del stock. Ejecutá supabase/migrations/034_stock_medication_administer.sql en Supabase.'
+                  : isStandby
+                    ? 'No se pudo guardar desde la tablet. Ejecutá la migración 033_standby_registro_rls.sql en Supabase y elegí quién completa el registro.'
+                    : 'No se pudo guardar (permisos). Revisá tu rol en Supabase.'
                 : /medical_appointments|turno_medico/i.test(msg)
                   ? 'Falta aplicar supabase/migrations/030_turno_medico_enum.sql y 031_medical_appointments.sql en Supabase.'
                   : /proteina|limpieza_boton|cambio_panal|gotitas|inventory_consumption|enum|42703|22P02/i.test(msg)
@@ -802,10 +809,7 @@ export default function RegistroScreen() {
       } else if (msg.includes('completando este registro')) {
         Alert.alert('Registro', msg);
       } else if (/row-level security|rx_insert|42501/i.test(msg)) {
-        Alert.alert(
-          'Error',
-          'No se pudo guardar la dosis habitual. Ejecutá supabase/migrations/023_medication_habitual_dose_rls.sql en Supabase.'
-        );
+        Alert.alert('Error', friendly);
       } else if (/medical_appointments|turno_medico/i.test(msg)) {
         Alert.alert(
           'Error',
@@ -853,6 +857,12 @@ export default function RegistroScreen() {
           <>
             <Text style={styles.label}>¿Quién completa este registro?</Text>
             <Text style={styles.hint}>Obligatorio en la tablet del cuarto.</Text>
+            {caregivers.length === 0 ? (
+              <Text style={styles.hint}>
+                No hay perfiles de equipo cargados. Cada persona debe crear su cuenta con el correo que la
+                administradora invitó en Settings → Perfiles.
+              </Text>
+            ) : null}
             <View style={styles.chips}>
               {caregivers.map((c) => {
                 const active = selectedCaregiverId === c.id;
@@ -869,7 +879,7 @@ export default function RegistroScreen() {
                     ]}
                   >
                     <Text style={[styles.chipText, { color: active ? colors.white : colors.text }]}>
-                      {c.nombre_completo}
+                      {displayCaregiverName(c)}
                     </Text>
                   </Pressable>
                 );
@@ -1123,7 +1133,11 @@ export default function RegistroScreen() {
               editable={!isConfirmMode && (isNewMed || isOrganizador)}
             />
             {!isNewMed && !isOrganizador && (
-              <Text style={styles.hint}>Intervalo configurado por la administradora</Text>
+              <Text style={styles.hint}>
+                {isInventoryMed
+                  ? 'Podés registrar esta dosis. El intervalo lo define la administradora.'
+                  : 'Intervalo configurado por la administradora'}
+              </Text>
             )}
 
             {selectedMedId && (

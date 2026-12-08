@@ -39,8 +39,41 @@ export async function updateMyProfile(userId: string, input: { nombre_completo: 
   if (error) throw error;
 }
 
+/** Etiqueta visible en la tablet (nombre real; nunca el correo completo). */
+export function displayCaregiverName(profile: Pick<AppProfile, 'nombre_completo' | 'email'>): string {
+  const name = profile.nombre_completo?.trim() ?? '';
+  if (name && !name.includes('@')) return name;
+
+  const emailLike = name.includes('@') ? name : (profile.email?.trim() ?? '');
+  if (emailLike.includes('@')) {
+    const local = emailLike.split('@')[0] ?? '';
+    const words = local.replace(/[._-]+/g, ' ').trim();
+    if (words) {
+      return words.replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+  }
+
+  return name || 'Sin nombre';
+}
+
 /** Personas que pueden figurar como quien hizo el registro (modo tablet). */
 export async function fetchCaregiverProfiles(): Promise<AppProfile[]> {
+  const { data: rpcData, error: rpcError } = await supabase.rpc('list_caregivers_for_standby');
+  if (!rpcError && rpcData) {
+    return (rpcData as { id: string; nombre_completo: string; role: AppRole }[]).map((row) => ({
+      id: row.id,
+      nombre_completo: row.nombre_completo,
+      email: null,
+      role: row.role,
+      activo: true,
+      perfil_completo: true,
+    }));
+  }
+
+  if (rpcError && !/list_caregivers_for_standby|42883|PGRST202/i.test(rpcError.message)) {
+    throw rpcError;
+  }
+
   const { data, error } = await supabase
     .from('profiles')
     .select('id, nombre_completo, email, role, activo, perfil_completo')

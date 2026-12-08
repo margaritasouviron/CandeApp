@@ -43,13 +43,25 @@ export type StockConsumptionLine = {
   cantidad: number;
 };
 
+/** Cada registro de proteína descuenta esta cantidad de Cprotin. */
+export const CPROTIN_VIALES_POR_PROTEINA = 1.5;
+
+export function isCprotinItemName(nombre: string) {
+  const key = nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return key.includes('cprotin');
+}
+
 export async function fetchStockConsumptionDefaults(
   patientId: string,
   tipo: StockConsumptionEventType
 ): Promise<StockConsumptionDraftLine[]> {
   const col = DEFAULT_COLUMN[tipo];
   const items = await fetchInventory(patientId);
-  return items
+  const lines = items
     .map((item) => {
       const defaultQty = Number(item[col] ?? 0);
       return {
@@ -59,8 +71,27 @@ export async function fetchStockConsumptionDefaults(
         defaultQty,
       };
     })
-    .filter((line) => line.defaultQty > 0)
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    .filter((line) => line.defaultQty > 0);
+
+  if (tipo === 'proteina') {
+    const cprotin = items.find((item) => isCprotinItemName(item.nombre));
+    if (cprotin) {
+      const existing = lines.find((line) => line.itemId === cprotin.id);
+      if (existing) {
+        existing.defaultQty = CPROTIN_VIALES_POR_PROTEINA;
+        existing.unidad = cprotin.unidad || 'vial';
+      } else {
+        lines.push({
+          itemId: cprotin.id,
+          nombre: cprotin.nombre,
+          unidad: cprotin.unidad || 'vial',
+          defaultQty: CPROTIN_VIALES_POR_PROTEINA,
+        });
+      }
+    }
+  }
+
+  return lines.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 export async function saveCareLogWithStockConsumption(params: {
@@ -72,6 +103,25 @@ export async function saveCareLogWithStockConsumption(params: {
   lines: StockConsumptionLine[];
 }) {
   const activeLines = params.lines.filter((l) => l.cantidad > 0);
+  if (params.tipo === 'proteina') {
+    const items = await fetchInventory(params.patientId);
+    const cprotin = items.find((item) => isCprotinItemName(item.nombre));
+    if (!cprotin) {
+      throw new Error('No está Cprotin en el stock. Ejecutá supabase/migrations/040_cprotin_proteina.sql en Supabase.');
+    }
+    const line = activeLines.find((l) => l.itemId === cprotin.id);
+    if (line) {
+      line.cantidad = CPROTIN_VIALES_POR_PROTEINA;
+      line.unidad = cprotin.unidad || 'vial';
+    } else {
+      activeLines.push({
+        itemId: cprotin.id,
+        nombre: cprotin.nombre,
+        unidad: cprotin.unidad || 'vial',
+        cantidad: CPROTIN_VIALES_POR_PROTEINA,
+      });
+    }
+  }
   if (activeLines.length === 0) {
     throw new Error('Indica al menos un insumo con cantidad mayor a 0');
   }

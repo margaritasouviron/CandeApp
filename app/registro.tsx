@@ -949,7 +949,11 @@ export default function RegistroScreen() {
         {isStockConsumptionEventType(tipo) && (
           <>
             <Text style={styles.label}>Insumos a descontar del stock</Text>
-            <Text style={styles.hint}>Valores sugeridos desde la planilla; podés ajustar cada cantidad.</Text>
+            <Text style={styles.hint}>
+              {tipo === 'proteina'
+                ? 'Cada proteína descuenta 1,5 viales de Cprotin, además del resto de insumos.'
+                : 'Valores sugeridos desde la planilla; podés ajustar cada cantidad.'}
+            </Text>
             {stockLinesLoading ? (
               <ActivityIndicator color={colors.pinkDeep} style={{ marginVertical: 12 }} />
             ) : stockLines.length === 0 ? (

@@ -139,6 +139,14 @@ export const TERAPIA_PRESETS = ['musicoterapia', 'kinesiologia'] as const;
 export const GASES_NIVELES = ['mucho', 'medio', 'poco'] as const;
 export type GasesNivel = (typeof GASES_NIVELES)[number];
 
+export type ComidaFormato = 'sopa' | 'jugo' | 'agua';
+
+export function formatComidaTipo(tipo: string) {
+  if (tipo === 'jugo') return 'Jugo';
+  if (tipo === 'agua') return 'Agua';
+  return 'Sopa';
+}
+
 export function formatGasesNivel(nivel: string) {
   if (nivel === 'mucho') return 'Mucho';
   if (nivel === 'medio') return 'Medio';

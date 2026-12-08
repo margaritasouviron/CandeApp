@@ -16,6 +16,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../lib/auth';
 import {
   EVENT_LABELS,
+  formatComidaTipo,
   formatGasesNivel,
   GASES_NIVELES,
   REGISTRO_TIPOS,
@@ -23,6 +24,7 @@ import {
   isDurationEventType,
   registroChipColors,
   SLEEP_EVENT_TYPE,
+  type ComidaFormato,
   type GasesNivel,
   type RegistroTipo,
 } from '../lib/eventTypes';
@@ -159,10 +161,9 @@ export default function RegistroScreen() {
     const n = new Date();
     return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
   });
-  const [comidaFormato, setComidaFormato] = useState<'sopa' | 'jugo'>('sopa');
+  const [comidaFormato, setComidaFormato] = useState<ComidaFormato>('sopa');
   const [comidaMl, setComidaMl] = useState('');
   const [comidaVelocidad, setComidaVelocidad] = useState('');
-  const [dioAgua, setDioAgua] = useState(false);
   const [gasesNivel, setGasesNivel] = useState<GasesNivel>('medio');
   const [rangeStart, setRangeStart] = useState('09:00');
   const [rangeEnd, setRangeEnd] = useState('10:00');
@@ -753,7 +754,6 @@ export default function RegistroScreen() {
               tipoComida: comidaFormato,
               mililitros: ml,
               velocidadMlH: velocidadMlH ?? null,
-              dioAgua,
             },
             { realizado_por: authorship.realizado_por }
           );
@@ -802,7 +802,7 @@ export default function RegistroScreen() {
                 : tipo === 'comida'
                 ? activeMeal
                   ? `Botón desconectado (${hora})`
-                  : `Botón conectado: ${comidaFormato === 'sopa' ? 'sopa' : 'jugo'}, ${comidaMl} ml${dioAgua ? ', con agua' : ', sin agua'}`
+                  : `Botón conectado: ${formatComidaTipo(comidaFormato).toLowerCase()}, ${comidaMl} ml`
                 : isStockConsumptionEventType(tipo)
                   ? `${EVENT_LABELS[tipo]} registrada. Stock actualizado.`
                   : 'Evento agregado correctamente';
@@ -987,11 +987,10 @@ export default function RegistroScreen() {
                   Cande está comiendo · desde las {formatMealClock(activeMeal.inicio)}
                 </Text>
                 <Text style={styles.sleepStatusSub}>
-                  {activeMeal.tipoComida === 'sopa' ? 'Sopa' : 'Jugo'} · {activeMeal.mililitros} ml
+                  {formatComidaTipo(activeMeal.tipoComida)} · {activeMeal.mililitros} ml
                   {activeMeal.velocidadMlH != null && activeMeal.velocidadMlH > 0
                     ? ` · ${activeMeal.velocidadMlH} ml/h`
                     : ''}
-                  {activeMeal.dioAgua === true ? ' · con agua' : activeMeal.dioAgua === false ? ' · sin agua' : ''}
                 </Text>
               </View>
             ) : (
@@ -1006,22 +1005,13 @@ export default function RegistroScreen() {
               <>
                 <Text style={styles.label}>Tipo</Text>
                 <View style={styles.chips}>
-                  {(['sopa', 'jugo'] as const).map((f) => {
+                  {(['sopa', 'jugo', 'agua'] as const).map((f) => {
                     const chip = tipoChipStyle(comidaFormato === f, 'comida');
                     return (
                       <Pressable key={f} onPress={() => setComidaFormato(f)} style={[styles.chip, chip.chip]}>
-                        <Text style={[styles.chipText, chip.text]}>{f === 'sopa' ? 'Sopa' : 'Jugo'}</Text>
-                    </Pressable>
-                  );
-                  })}
-                </View>
-                <Text style={styles.label}>¿Se le dio agua?</Text>
-                <View style={styles.chips}>
-                  {([true, false] as const).map((value) => {
-                    const chip = tipoChipStyle(dioAgua === value, 'comida');
-                    return (
-                      <Pressable key={value ? 'si' : 'no'} onPress={() => setDioAgua(value)} style={[styles.chip, chip.chip]}>
-                        <Text style={[styles.chipText, chip.text]}>{value ? 'Sí' : 'No'}</Text>
+                        <Text style={[styles.chipText, chip.text]}>
+                          {f === 'agua' ? 'Agua' : formatComidaTipo(f)}
+                        </Text>
                       </Pressable>
                     );
                   })}

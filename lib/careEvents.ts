@@ -2,6 +2,7 @@ import { fetchMedicalAppointmentByCareLogId } from './medicalAppointments';
 import { supabase } from './supabase';
 import {
   EVENT_LABELS,
+  formatComidaTipo,
   formatTerapiaLabel,
   isCalendarShadedOnlyLogType,
   isDurationEventType,
@@ -94,7 +95,6 @@ export type CareLogDetail = {
   mealInicio?: string;
   mealFin?: string;
   mealVelocidadMlH?: number | null;
-  mealDioAgua?: boolean | null;
   activitySubtipo?: string;
   turnoMedico?: string;
   turnoDireccion?: string;
@@ -125,7 +125,6 @@ function mapLogRow(row: {
         inicio?: string | null;
         fin?: string | null;
         velocidad_ml_h?: number | null;
-        dio_agua?: boolean | null;
       }
     | {
         descripcion: string;
@@ -134,7 +133,6 @@ function mapLogRow(row: {
         inicio?: string | null;
         fin?: string | null;
         velocidad_ml_h?: number | null;
-        dio_agua?: boolean | null;
       }[]
     | null;
   medication_administrations?: { nombre_medicamento: string; dosis: string } | { nombre_medicamento: string; dosis: string }[] | null;
@@ -164,24 +162,13 @@ function mapLogRow(row: {
     detail = med.dosis;
   }
   if (row.tipo === 'comida' && meal) {
-    if (meal.tipo_comida === 'sopa') title = 'Sopa';
-    else if (meal.tipo_comida === 'jugo') title = 'Jugo';
+    title = formatComidaTipo(meal.tipo_comida ?? '');
     const mlPart = meal.mililitros != null ? `${meal.mililitros} ml` : '';
     const velPart =
       meal.velocidad_ml_h != null && Number(meal.velocidad_ml_h) > 0
         ? `${meal.velocidad_ml_h} ml/h`
         : '';
-    const aguaPart =
-      meal.dio_agua === true
-        ? 'con agua'
-        : meal.dio_agua === false
-          ? 'sin agua'
-          : /con agua/i.test(meal.descripcion ?? '')
-            ? 'con agua'
-            : /sin agua/i.test(meal.descripcion ?? '')
-              ? 'sin agua'
-              : '';
-    const meta = [mlPart, velPart, aguaPart].filter(Boolean).join(' · ');
+    const meta = [mlPart, velPart].filter(Boolean).join(' · ');
     if (meal.inicio) {
       if (meal.fin) {
         detail = meta
@@ -581,7 +568,7 @@ export async function fetchSleepBlocksForDay(patientId: string, dateStr: string)
     .map(({ inicio, fin, careLogId }) => ({ inicio, fin, careLogId }));
 }
 
-const MEAL_EMBED_FULL = 'meal_entries ( descripcion, tipo_comida, mililitros, inicio, fin, velocidad_ml_h, dio_agua )';
+const MEAL_EMBED_FULL = 'meal_entries ( descripcion, tipo_comida, mililitros, inicio, fin, velocidad_ml_h )';
 const MEAL_EMBED_SAFE = 'meal_entries ( descripcion, tipo_comida, mililitros )';
 
 const detailSelect = `
@@ -707,16 +694,6 @@ export async function fetchCareLogDetail(id: string): Promise<CareLogDetail | nu
     mealInicio,
     mealFin,
     mealVelocidadMlH,
-    mealDioAgua:
-      row.tipo === 'comida'
-        ? meal?.dio_agua == null
-          ? /con agua/i.test(meal?.descripcion ?? '')
-            ? true
-            : /sin agua/i.test(meal?.descripcion ?? '')
-              ? false
-              : null
-          : Boolean(meal.dio_agua)
-        : undefined,
     activitySubtipo: activity?.subtipo ?? undefined,
     turnoMedico: appt?.nombre_medico ?? undefined,
     turnoDireccion: appt?.direccion ?? undefined,

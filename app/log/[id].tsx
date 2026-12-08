@@ -363,12 +363,6 @@ export default function CareLogDetailScreen() {
                     <Text style={styles.bodyText}>{detail.mealVelocidadMlH} ml/h</Text>
                   </>
                 ) : null}
-                {detail.mealDioAgua != null ? (
-                  <>
-                    <Text style={styles.metaLabel}>Agua</Text>
-                    <Text style={styles.bodyText}>{detail.mealDioAgua ? 'Sí' : 'No'}</Text>
-                  </>
-                ) : null}
               </>
             )}
 

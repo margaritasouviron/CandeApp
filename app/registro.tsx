@@ -114,7 +114,8 @@ function addHours(date: Date, hours: number) {
 
 function parseTimeOnDate(dateStr: string | undefined, timeStr: string): Date {
   const now = new Date();
-  const base = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : now.toISOString().slice(0, 10);
+  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const base = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : localToday;
   const [h, m] = timeStr.split(':').map((x) => parseInt(x, 10));
   const [y, mo, d] = base.split('-').map(Number);
   return new Date(y, mo - 1, d, Number.isFinite(h) ? h : now.getHours(), Number.isFinite(m) ? m : now.getMinutes());
@@ -1229,6 +1230,11 @@ export default function RegistroScreen() {
               placeholder="HH:MM"
               placeholderTextColor={colors.textMuted}
             />
+            {activeSleep ? (
+              <Text style={styles.hint}>
+                Si es de madrugada, se toma como el día siguiente al que se durmió.
+              </Text>
+            ) : null}
           </>
         ) : tipo === 'turno_medico' ? (
           <>

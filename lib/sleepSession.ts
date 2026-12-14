@@ -61,18 +61,34 @@ export async function startSleepSession(
   return log.id as string;
 }
 
-export async function endSleepSession(careLogId: string, when: Date, inicioIso: string) {
-  if (when.getTime() <= new Date(inicioIso).getTime()) {
+/** Si el despertar cae a una hora anterior, es la madrugada del día siguiente. */
+export function wakeInstantAfterSleep(inicioIso: string, when: Date): Date {
+  const inicioMs = new Date(inicioIso).getTime();
+  if (!Number.isFinite(inicioMs)) return when;
+
+  let fin = new Date(when.getTime());
+  let addedDays = 0;
+  while (fin.getTime() <= inicioMs && addedDays < 2) {
+    fin = new Date(fin.getTime() + 24 * 60 * 60 * 1000);
+    addedDays += 1;
+  }
+  if (fin.getTime() <= inicioMs) {
     throw new Error('La hora de despertar debe ser posterior al inicio del sueño');
   }
+  return fin;
+}
+
+export async function endSleepSession(careLogId: string, when: Date, inicioIso: string) {
+  const fin = wakeInstantAfterSleep(inicioIso, when);
 
   const { error: sleepError } = await supabase
     .from('sleep_entries')
-    .update({ fin: when.toISOString() })
+    .update({ fin: fin.toISOString() })
     .eq('care_log_id', careLogId);
   if (sleepError) throw sleepError;
 
-  await supabase.from('care_logs').update({ registrado_en: when.toISOString() }).eq('id', careLogId);
+  await supabase.from('care_logs').update({ registrado_en: fin.toISOString() }).eq('id', careLogId);
+  return fin;
 }
 
 export function formatSleepClock(iso: string) {

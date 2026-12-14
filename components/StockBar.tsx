@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet, type ReactNode } from 'react-native';
+import type { ReactNode } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import { CLASIFICACION_LABELS, inventoryStockStatus, type InventoryClasificacion } from '../lib/inventory';
 import { colors } from '../lib/theme';
 import { fonts } from '../lib/typography';

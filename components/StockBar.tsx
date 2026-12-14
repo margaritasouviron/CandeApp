@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, type ReactNode } from 'react-native';
 import { CLASIFICACION_LABELS, inventoryStockStatus, type InventoryClasificacion } from '../lib/inventory';
 import { colors } from '../lib/theme';
 import { fonts } from '../lib/typography';
@@ -12,6 +12,7 @@ type Props = {
   unidad: string;
   clasificacion?: InventoryClasificacion;
   adquisicionLabel?: string | null;
+  footer?: ReactNode;
 };
 
 function formatQty(n: number) {
@@ -29,6 +30,7 @@ export function StockBar({
   unidad,
   clasificacion = 'insumo',
   adquisicionLabel,
+  footer,
 }: Props) {
   const status = inventoryStockStatus({ cantidad_actual: actual, cantidad_minima: minima });
   const low = status === 'low';
@@ -72,6 +74,7 @@ export function StockBar({
       {presentacion ? <Text style={styles.presentation}>{presentacion}</Text> : null}
       {low ? <Text style={styles.alert}>Stock bajo</Text> : null}
       {near ? <Text style={styles.alertNear}>Cerca de agotarse</Text> : null}
+      {footer}
     </View>
   );
 }

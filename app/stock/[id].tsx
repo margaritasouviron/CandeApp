@@ -205,39 +205,40 @@ export default function StockItemDetailScreen() {
               unidad={item.unidad}
               clasificacion={item.clasificacion}
               adquisicionLabel={item.adquisicion ? ADQUISICION_LABELS[item.adquisicion] : null}
+              footer={
+                !adjustingQty ? (
+                  <Pressable style={[styles.qtyBtn, { backgroundColor: theme.greenDark }]} onPress={startQtyAdjust}>
+                    <Text style={[styles.qtyBtnText, { color: theme.onPrimary }]}>Actualizar cantidad</Text>
+                  </Pressable>
+                ) : (
+                  <View style={styles.qtyForm}>
+                    <Text style={styles.label}>Cantidad real ({item.unidad})</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={draftQty}
+                      onChangeText={setDraftQty}
+                      keyboardType="decimal-pad"
+                      placeholder="0"
+                      placeholderTextColor={colors.textMuted}
+                    />
+                    <Text style={styles.hint}>Reemplaza lo que figura ahora. No suma una compra.</Text>
+                    {qtyError ? <Text style={styles.qtyError}>{qtyError}</Text> : null}
+                    <View style={styles.editActions}>
+                      <Pressable onPress={() => setAdjustingQty(false)} disabled={saving}>
+                        <Text style={styles.cancelText}>Cancelar</Text>
+                      </Pressable>
+                      <Pressable style={styles.saveBtn} onPress={() => void saveQty()} disabled={saving}>
+                        {saving ? (
+                          <ActivityIndicator color={colors.white} size="small" />
+                        ) : (
+                          <Text style={styles.saveBtnText}>Guardar</Text>
+                        )}
+                      </Pressable>
+                    </View>
+                  </View>
+                )
+              }
             />
-
-            {!adjustingQty ? (
-              <Pressable style={[styles.qtyBtn, { backgroundColor: theme.greenDark }]} onPress={startQtyAdjust}>
-                <Text style={[styles.qtyBtnText, { color: theme.onPrimary }]}>Actualizar cantidad</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.editPanel}>
-                <Text style={styles.label}>Cantidad real ({item.unidad})</Text>
-                <TextInput
-                  style={styles.input}
-                  value={draftQty}
-                  onChangeText={setDraftQty}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                  placeholderTextColor={colors.textMuted}
-                />
-                <Text style={styles.hint}>Reemplaza lo que figura ahora. No suma una compra.</Text>
-                {qtyError ? <Text style={styles.qtyError}>{qtyError}</Text> : null}
-                <View style={styles.editActions}>
-                  <Pressable onPress={() => setAdjustingQty(false)} disabled={saving}>
-                    <Text style={styles.cancelText}>Cancelar</Text>
-                  </Pressable>
-                  <Pressable style={styles.saveBtn} onPress={() => void saveQty()} disabled={saving}>
-                    {saving ? (
-                      <ActivityIndicator color={colors.white} size="small" />
-                    ) : (
-                      <Text style={styles.saveBtnText}>Guardar</Text>
-                    )}
-                  </Pressable>
-                </View>
-              </View>
-            )}
 
             {isOrganizador && !editing ? (
               <Pressable style={styles.editBtn} onPress={startEdit}>
@@ -334,12 +335,13 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: fonts.title, fontSize: 17, color: colors.text, marginTop: 24, marginBottom: 10 },
   qtyBtn: {
     alignSelf: 'stretch',
-    marginTop: 4,
+    marginTop: 14,
     borderRadius: 10,
     paddingVertical: 14,
     paddingHorizontal: 18,
     alignItems: 'center',
   },
+  qtyForm: { marginTop: 14 },
   qtyBtnText: { fontFamily: fonts.bodySemi, fontSize: 16 },
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 8 },
   qtyError: { fontFamily: fonts.body, fontSize: 13, color: colors.error, marginTop: 8 },

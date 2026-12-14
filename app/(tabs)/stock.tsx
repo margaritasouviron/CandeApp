@@ -153,6 +153,7 @@ export default function StockScreen() {
                     actual={Number(item.cantidad_actual)}
                     minima={Number(item.cantidad_minima)}
                     consumoMensual={Number(item.consumo_mensual ?? 0)}
+                    consumoSemanal={Number(item.consumo_semanal ?? 0)}
                     presentacion={item.presentacion}
                     unidad={item.unidad}
                     clasificacion={item.clasificacion}

@@ -57,6 +57,7 @@ export type InventoryItem = {
   cantidad_actual: number;
   cantidad_minima: number;
   consumo_mensual: number;
+  consumo_semanal: number;
   presentacion: string | null;
   consumo_proteina?: number;
   consumo_limpieza_boton?: number;
@@ -76,8 +77,14 @@ export type InventoryPurchaseRow = {
   registrado_por_nombre: string | null;
 };
 
-const inventorySelect =
+const inventorySelectBase =
   'id, nombre, categoria, clasificacion, adquisicion, cantidad_actual, cantidad_minima, consumo_mensual, presentacion, consumo_proteina, consumo_limpieza_boton, consumo_cambio_panal, consumo_gotitas_ojos, unidad, prescription_id';
+const inventorySelect = `${inventorySelectBase}, consumo_semanal`;
+
+function withWeeklyDefault(row: Record<string, unknown>): InventoryItem {
+  const mapped = mapInventoryRow(row);
+  return { ...mapped, consumo_semanal: Number(mapped.consumo_semanal ?? 0) };
+}
 
 function mapInventoryRow(row: Record<string, unknown>): InventoryItem {
   const clas = (row.clasificacion as InventoryClasificacion | undefined) ?? 'insumo';
@@ -99,33 +106,47 @@ export async function fetchInventory(patientId: string) {
     .select(inventorySelect)
     .eq('patient_id', patientId)
     .order('nombre');
-  if (error) {
-    if (/clasificacion|adquisicion|42703/i.test(error.message)) {
-      const { data: fallback, error: err2 } = await supabase
-        .from('inventory_items')
-        .select(
-          'id, nombre, categoria, cantidad_actual, cantidad_minima, consumo_mensual, presentacion, consumo_proteina, consumo_limpieza_boton, consumo_cambio_panal, consumo_gotitas_ojos, unidad, prescription_id'
-        )
-        .eq('patient_id', patientId)
-        .order('nombre');
-      if (err2) throw err2;
-      return (fallback ?? []).map((r) =>
-        mapInventoryRow({ ...r, clasificacion: 'insumo', adquisicion: null })
-      );
-    }
-    throw error;
+  if (!error) return (data ?? []).map((r) => withWeeklyDefault(r as Record<string, unknown>));
+
+  if (/consumo_semanal/i.test(error.message)) {
+    const { data: rows, error: err2 } = await supabase
+      .from('inventory_items')
+      .select(inventorySelectBase)
+      .eq('patient_id', patientId)
+      .order('nombre');
+    if (err2) throw err2;
+    return (rows ?? []).map((r) => withWeeklyDefault(r as Record<string, unknown>));
   }
-  return (data ?? []).map((r) => mapInventoryRow(r as Record<string, unknown>));
+  if (/clasificacion|adquisicion|42703/i.test(error.message)) {
+    const { data: fallback, error: err2 } = await supabase
+      .from('inventory_items')
+      .select(
+        'id, nombre, categoria, cantidad_actual, cantidad_minima, consumo_mensual, presentacion, consumo_proteina, consumo_limpieza_boton, consumo_cambio_panal, consumo_gotitas_ojos, unidad, prescription_id'
+      )
+      .eq('patient_id', patientId)
+      .order('nombre');
+    if (err2) throw err2;
+    return (fallback ?? []).map((r) =>
+      withWeeklyDefault({ ...r, clasificacion: 'insumo', adquisicion: null, consumo_semanal: 0 })
+    );
+  }
+  throw error;
 }
 
 export async function fetchInventoryItemDetail(itemId: string): Promise<InventoryItem | null> {
   const { data, error } = await supabase.from('inventory_items').select(inventorySelect).eq('id', itemId).maybeSingle();
-  if (error) {
-    if (/clasificacion|adquisicion|42703/i.test(error.message)) return getInventoryItem(itemId) as Promise<InventoryItem | null>;
-    throw error;
+  if (!error) return data ? withWeeklyDefault(data as Record<string, unknown>) : null;
+  if (/consumo_semanal/i.test(error.message)) {
+    const { data: row, error: err2 } = await supabase
+      .from('inventory_items')
+      .select(inventorySelectBase)
+      .eq('id', itemId)
+      .maybeSingle();
+    if (err2) throw err2;
+    return row ? withWeeklyDefault(row as Record<string, unknown>) : null;
   }
-  if (!data) return null;
-  return mapInventoryRow(data as Record<string, unknown>);
+  if (/clasificacion|adquisicion|42703/i.test(error.message)) return getInventoryItem(itemId) as Promise<InventoryItem | null>;
+  throw error;
 }
 
 export async function fetchInventoryAlerts(patientId: string) {
@@ -261,14 +282,32 @@ export async function getInventoryItem(itemId: string) {
 export async function updateInventoryItem(
   itemId: string,
   patch: {
-    cantidad_minima?: number;
+    nombre?: string;
+    presentacion?: string | null;
     unidad?: string;
+    cantidad_minima?: number;
+    consumo_mensual?: number;
+    consumo_semanal?: number;
     clasificacion?: InventoryClasificacion;
     adquisicion?: InventoryAdquisicion | null;
+    consumo_proteina?: number;
+    consumo_limpieza_boton?: number;
+    consumo_cambio_panal?: number;
+    consumo_gotitas_ojos?: number;
   }
 ) {
   const { error } = await supabase.from('inventory_items').update(patch).eq('id', itemId);
-  if (error) throw error;
+  if (!error) return;
+  if (/duplicate|23505|inventory_items_patient_name_unique/i.test(error.message)) {
+    throw new Error('Ya hay un insumo con ese nombre');
+  }
+  if (/consumo_semanal|42703/i.test(error.message)) {
+    throw new Error('Para guardar el consumo semanal, ejecutá supabase/migrations/042_inventory_edit_all.sql en Supabase.');
+  }
+  if (/row-level security|42501/i.test(error.message)) {
+    throw new Error('No se pudo guardar. Ejecutá supabase/migrations/042_inventory_edit_all.sql en Supabase.');
+  }
+  throw error;
 }
 
 export async function deleteInventoryItem(itemId: string) {

@@ -9,6 +9,7 @@ type Props = {
   actual: number;
   minima: number;
   consumoMensual?: number;
+  consumoSemanal?: number;
   presentacion?: string | null;
   unidad: string;
   clasificacion?: InventoryClasificacion;
@@ -27,6 +28,7 @@ export function StockBar({
   actual,
   minima,
   consumoMensual = 0,
+  consumoSemanal = 0,
   presentacion,
   unidad,
   clasificacion = 'insumo',
@@ -63,7 +65,12 @@ export function StockBar({
       <View style={styles.metaRow}>
         {consumoMensual > 0 ? (
           <Text style={styles.meta}>
-            Consumo teórico/mes: {formatQty(consumoMensual)} {unidad}
+            Consumo mensual: {formatQty(consumoMensual)} {unidad}
+          </Text>
+        ) : null}
+        {consumoSemanal > 0 ? (
+          <Text style={styles.meta}>
+            Consumo semanal: {formatQty(consumoSemanal)} {unidad}
           </Text>
         ) : null}
         {minima > 0 ? (

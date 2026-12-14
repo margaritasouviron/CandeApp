@@ -58,8 +58,16 @@ export default function StockItemDetailScreen() {
   const [adjustingQty, setAdjustingQty] = useState(false);
   const [draftQty, setDraftQty] = useState('');
   const [qtyError, setQtyError] = useState<string | null>(null);
+  const [draftNombre, setDraftNombre] = useState('');
+  const [draftPresentacion, setDraftPresentacion] = useState('');
   const [draftMinima, setDraftMinima] = useState('');
+  const [draftMensual, setDraftMensual] = useState('');
+  const [draftSemanal, setDraftSemanal] = useState('');
   const [draftUnidad, setDraftUnidad] = useState('');
+  const [draftProteina, setDraftProteina] = useState('');
+  const [draftLimpieza, setDraftLimpieza] = useState('');
+  const [draftPanal, setDraftPanal] = useState('');
+  const [draftGotitas, setDraftGotitas] = useState('');
   const [draftClasificacion, setDraftClasificacion] = useState<InventoryClasificacion>('insumo');
   const [draftAdquisicion, setDraftAdquisicion] = useState<InventoryAdquisicion | null>(null);
 
@@ -74,10 +82,7 @@ export default function StockItemDetailScreen() {
       setItem(detail);
       setPurchases(rows);
       if (detail) {
-        setDraftMinima(String(Number(detail.cantidad_minima)));
-        setDraftUnidad(detail.unidad);
-        setDraftClasificacion(detail.clasificacion);
-        setDraftAdquisicion(detail.adquisicion);
+        fillDrafts(detail);
         setDraftQty(String(Number(detail.cantidad_actual)));
       }
     } finally {
@@ -95,38 +100,64 @@ export default function StockItemDetailScreen() {
 
   if (!session) return <Redirect href="/login" />;
 
+  const fillDrafts = (detail: InventoryItem) => {
+    setDraftNombre(detail.nombre);
+    setDraftPresentacion(detail.presentacion ?? '');
+    setDraftMinima(String(Number(detail.cantidad_minima)));
+    setDraftMensual(String(Number(detail.consumo_mensual ?? 0)));
+    setDraftSemanal(String(Number(detail.consumo_semanal ?? 0)));
+    setDraftUnidad(detail.unidad);
+    setDraftProteina(String(Number(detail.consumo_proteina ?? 0)));
+    setDraftLimpieza(String(Number(detail.consumo_limpieza_boton ?? 0)));
+    setDraftPanal(String(Number(detail.consumo_cambio_panal ?? 0)));
+    setDraftGotitas(String(Number(detail.consumo_gotitas_ojos ?? 0)));
+    setDraftClasificacion(detail.clasificacion);
+    setDraftAdquisicion(detail.adquisicion);
+  };
+
   const startEdit = () => {
     if (!item) return;
-    setDraftMinima(String(Number(item.cantidad_minima)));
-    setDraftUnidad(item.unidad);
-    setDraftClasificacion(item.clasificacion);
-    setDraftAdquisicion(item.adquisicion);
+    fillDrafts(item);
     setEditing(true);
   };
 
   const saveEdit = async () => {
     if (!item) return;
-    const minima = parseFloat(draftMinima.replace(',', '.'));
-    if (!Number.isFinite(minima) || minima < 0) {
-      Alert.alert('Stock', 'Umbral inválido');
+    const nombre = draftNombre.trim();
+    if (!nombre) {
+      Alert.alert('Stock', 'Indicá el nombre');
       return;
     }
     if (!draftUnidad.trim()) {
       Alert.alert('Stock', 'Indicá la unidad');
       return;
     }
+    const readQty = (raw: string, label: string) => {
+      const n = parseFloat(raw.replace(',', '.'));
+      if (!Number.isFinite(n) || n < 0) throw new Error(`${label} inválido`);
+      return n;
+    };
     setSaving(true);
     try {
       await updateInventoryItem(item.id, {
-        cantidad_minima: minima,
+        nombre,
+        presentacion: draftPresentacion.trim() || null,
         unidad: draftUnidad.trim(),
+        cantidad_minima: readQty(draftMinima, 'Umbral'),
+        consumo_mensual: readQty(draftMensual, 'Consumo mensual'),
+        consumo_semanal: readQty(draftSemanal, 'Consumo semanal'),
         clasificacion: draftClasificacion,
         adquisicion: draftAdquisicion,
+        consumo_proteina: readQty(draftProteina, 'Consumo de proteína'),
+        consumo_limpieza_boton: readQty(draftLimpieza, 'Consumo de limpieza'),
+        consumo_cambio_panal: readQty(draftPanal, 'Consumo de pañal'),
+        consumo_gotitas_ojos: readQty(draftGotitas, 'Consumo de gotitas'),
       });
       setEditing(false);
       await load();
-    } catch {
-      Alert.alert('Error', 'No se pudo guardar. ¿Aplicaste la migración 028?');
+    } catch (e) {
+      const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
+      Alert.alert('Error', msg.trim() || 'No se pudo guardar');
     } finally {
       setSaving(false);
     }
@@ -201,6 +232,7 @@ export default function StockItemDetailScreen() {
               actual={Number(item.cantidad_actual)}
               minima={Number(item.cantidad_minima)}
               consumoMensual={Number(item.consumo_mensual ?? 0)}
+              consumoSemanal={Number(item.consumo_semanal ?? 0)}
               presentacion={item.presentacion}
               unidad={item.unidad}
               clasificacion={item.clasificacion}
@@ -240,7 +272,7 @@ export default function StockItemDetailScreen() {
               }
             />
 
-            {isOrganizador && !editing ? (
+            {!editing ? (
               <Pressable style={styles.editBtn} onPress={startEdit}>
                 <Text style={styles.editBtnText}>Editar</Text>
               </Pressable>
@@ -248,6 +280,18 @@ export default function StockItemDetailScreen() {
 
             {editing ? (
               <View style={styles.editPanel}>
+                <Text style={styles.label}>Nombre</Text>
+                <TextInput style={styles.input} value={draftNombre} onChangeText={setDraftNombre} />
+                <Text style={styles.label}>Presentación</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftPresentacion}
+                  onChangeText={setDraftPresentacion}
+                  placeholder="Caja, frasco, etc."
+                  placeholderTextColor={colors.textMuted}
+                />
+                <Text style={styles.label}>Unidad de medida</Text>
+                <TextInput style={styles.input} value={draftUnidad} onChangeText={setDraftUnidad} />
                 <Text style={styles.label}>Umbral (reponer bajo)</Text>
                 <TextInput
                   style={styles.input}
@@ -255,8 +299,48 @@ export default function StockItemDetailScreen() {
                   onChangeText={setDraftMinima}
                   keyboardType="decimal-pad"
                 />
-                <Text style={styles.label}>Unidad de medida</Text>
-                <TextInput style={styles.input} value={draftUnidad} onChangeText={setDraftUnidad} />
+                <Text style={styles.label}>Consumo mensual</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftMensual}
+                  onChangeText={setDraftMensual}
+                  keyboardType="decimal-pad"
+                />
+                <Text style={styles.label}>Consumo semanal</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftSemanal}
+                  onChangeText={setDraftSemanal}
+                  keyboardType="decimal-pad"
+                />
+                <Text style={styles.label}>Se descuenta por proteína</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftProteina}
+                  onChangeText={setDraftProteina}
+                  keyboardType="decimal-pad"
+                />
+                <Text style={styles.label}>Se descuenta por limpieza de botón</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftLimpieza}
+                  onChangeText={setDraftLimpieza}
+                  keyboardType="decimal-pad"
+                />
+                <Text style={styles.label}>Se descuenta por cambio de pañal</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftPanal}
+                  onChangeText={setDraftPanal}
+                  keyboardType="decimal-pad"
+                />
+                <Text style={styles.label}>Se descuenta por gotitas</Text>
+                <TextInput
+                  style={styles.input}
+                  value={draftGotitas}
+                  onChangeText={setDraftGotitas}
+                  keyboardType="decimal-pad"
+                />
                 <Text style={styles.label}>Clasificación</Text>
                 <View style={styles.chips}>
                   {CLASIFICACIONES.map((c) => (
@@ -297,9 +381,11 @@ export default function StockItemDetailScreen() {
                     )}
                   </Pressable>
                 </View>
-                <Pressable style={styles.deleteBtn} onPress={confirmDelete}>
-                  <Text style={styles.deleteBtnText}>Borrar insumo</Text>
-                </Pressable>
+                {isOrganizador ? (
+                  <Pressable style={styles.deleteBtn} onPress={confirmDelete}>
+                    <Text style={styles.deleteBtnText}>Borrar insumo</Text>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
 

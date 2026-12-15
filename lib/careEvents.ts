@@ -1,4 +1,5 @@
 import { fetchMedicalAppointmentByCareLogId } from './medicalAppointments';
+import { displayCaregiverName } from './profiles';
 import { supabase } from './supabase';
 import {
   EVENT_LABELS,
@@ -58,8 +59,9 @@ function authorFromRow(row: {
 }): string {
   const realizador = Array.isArray(row.realizador) ? row.realizador[0] : row.realizador;
   const registrador = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-  if (realizador?.nombre_completo) return realizador.nombre_completo;
-  return registrador?.nombre_completo ?? 'Usuario';
+  const nombre = realizador?.nombre_completo || registrador?.nombre_completo;
+  if (!nombre) return 'Usuario';
+  return displayCaregiverName({ nombre_completo: nombre, email: null });
 }
 
 export type SleepBlock = {

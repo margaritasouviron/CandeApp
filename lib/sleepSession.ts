@@ -87,7 +87,11 @@ export async function endSleepSession(careLogId: string, when: Date, inicioIso: 
     .eq('care_log_id', careLogId);
   if (sleepError) throw sleepError;
 
-  await supabase.from('care_logs').update({ registrado_en: fin.toISOString() }).eq('id', careLogId);
+  const { error: logError } = await supabase
+    .from('care_logs')
+    .update({ registrado_en: fin.toISOString() })
+    .eq('id', careLogId);
+  if (logError) throw logError;
   return fin;
 }
 

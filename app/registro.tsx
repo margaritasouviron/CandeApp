@@ -822,8 +822,8 @@ export default function RegistroScreen() {
                 ? tipo === 'medicacion' && isInventoryMed
                   ? 'No se pudo registrar la medicación del stock. Ejecutá supabase/migrations/034_stock_medication_administer.sql en Supabase.'
                   : isStandby
-                    ? 'No se pudo guardar desde la tablet. Ejecutá la migración 033_standby_registro_rls.sql en Supabase y elegí quién completa el registro.'
-                    : 'No se pudo guardar (permisos). Revisá tu rol en Supabase.'
+                    ? 'No se pudo guardar desde la tablet. Elegí quién completa el registro y ejecutá supabase/migrations/044_registros_stock_equipo.sql en Supabase.'
+                    : 'No se pudo guardar. Ejecutá supabase/migrations/044_registros_stock_equipo.sql en Supabase.'
                 : /medical_appointments|turno_medico/i.test(msg)
                   ? 'Falta aplicar supabase/migrations/030_turno_medico_enum.sql y 031_medical_appointments.sql en Supabase.'
                   : /sacar_gases|proteina|limpieza_boton|cambio_panal|gotitas|inventory_consumption|enum|42703|22P02/i.test(msg)
@@ -888,8 +888,8 @@ export default function RegistroScreen() {
             <Text style={styles.hint}>Obligatorio en la tablet del cuarto.</Text>
             {caregivers.length === 0 ? (
               <Text style={styles.hint}>
-                No hay perfiles de equipo cargados. Cada persona debe crear su cuenta con el correo que la
-                administradora invitó en Settings → Perfiles.
+                No hay perfiles de equipo cargados. La administradora tiene que agregar a cada persona en
+                Settings, con correo y contraseña.
               </Text>
             ) : null}
             <View style={styles.chips}>
@@ -1051,6 +1051,11 @@ export default function RegistroScreen() {
               placeholder="HH:MM"
               placeholderTextColor={colors.textMuted}
             />
+            {activeMeal ? (
+              <Text style={styles.hint}>
+                Si se desconecta de madrugada, se toma como el día siguiente a la conexión.
+              </Text>
+            ) : null}
           </>
         )}
 

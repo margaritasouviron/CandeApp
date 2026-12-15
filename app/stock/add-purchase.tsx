@@ -27,6 +27,11 @@ import { fonts } from '../../lib/typography';
 
 const NEW_ITEM = '__new__';
 
+function localTodayKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export default function AddPurchaseScreen() {
   const { session, role, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -134,7 +139,7 @@ export default function AddPurchaseScreen() {
         itemId,
         cantidad: qty,
         unidad: unidad.trim() || 'unidad',
-        fechaCompra: new Date().toISOString().slice(0, 10),
+        fechaCompra: localTodayKey(),
         notas,
         userId: session.user.id,
       });

@@ -87,18 +87,37 @@ export async function startMealSession(
   return log.id as string;
 }
 
-export async function endMealSession(careLogId: string, when: Date, inicioIso: string) {
-  if (when.getTime() <= new Date(inicioIso).getTime()) {
+/** Si la desconexión cae antes de la conexión, es del día siguiente. */
+export function disconnectInstantAfterConnect(inicioIso: string, when: Date): Date {
+  const inicioMs = new Date(inicioIso).getTime();
+  if (!Number.isFinite(inicioMs)) return when;
+
+  let fin = new Date(when.getTime());
+  let addedDays = 0;
+  while (fin.getTime() <= inicioMs && addedDays < 2) {
+    fin = new Date(fin.getTime() + 24 * 60 * 60 * 1000);
+    addedDays += 1;
+  }
+  if (fin.getTime() <= inicioMs) {
     throw new Error('La hora de desconexión debe ser posterior a la conexión');
   }
+  return fin;
+}
+
+export async function endMealSession(careLogId: string, when: Date, inicioIso: string) {
+  const fin = disconnectInstantAfterConnect(inicioIso, when);
 
   const { error: mealError } = await supabase
     .from('meal_entries')
-    .update({ fin: when.toISOString() })
+    .update({ fin: fin.toISOString() })
     .eq('care_log_id', careLogId);
   if (mealError) throw mealError;
 
-  await supabase.from('care_logs').update({ registrado_en: when.toISOString() }).eq('id', careLogId);
+  const { error: logError } = await supabase
+    .from('care_logs')
+    .update({ registrado_en: fin.toISOString() })
+    .eq('id', careLogId);
+  if (logError) throw logError;
 }
 
 export function formatMealClock(iso: string) {

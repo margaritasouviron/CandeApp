@@ -1,4 +1,6 @@
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { getSupabaseAnonKey, getSupabaseUrl } from './env';
 import type { AppRole } from './auth';
 
 export type AppProfile = {
@@ -110,7 +112,27 @@ export async function createProfileInvite(email: string, nombreCompleto: string,
     nombre_completo: nombreCompleto.trim(),
     created_by: createdBy,
   });
-  if (error) throw error;
+  if (error && !/duplicate|23505|profile_invites_email_active/i.test(error.message)) throw error;
+}
+
+/** Crea la cuenta sin cambiar la sesión de la administradora. */
+export async function signUpStaffAccount(email: string, password: string, nombreCompleto: string) {
+  const client = createClient(getSupabaseUrl(), getSupabaseAnonKey(), {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { error } = await client.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+    options: { data: { nombre_completo: nombreCompleto.trim() } },
+  });
+  if (!error) return;
+  if (/already registered|already been registered|user already/i.test(error.message)) {
+    throw new Error('Ese correo ya tiene cuenta. Puede entrar con su contraseña.');
+  }
+  if (/database error saving new user|invitar|acceso/i.test(error.message)) {
+    throw new Error('No se pudo crear la cuenta. Ejecutá supabase/migrations/043_admin_adds_users.sql en Supabase.');
+  }
+  throw error;
 }
 
 export async function deleteProfileInvite(inviteId: string) {

@@ -18,6 +18,7 @@ import {
   deleteProfileInvite,
   fetchManagedProfiles,
   fetchPendingInvites,
+  signUpStaffAccount,
   type AppProfile,
   type ProfileInvite,
 } from '../lib/profiles';
@@ -33,6 +34,7 @@ export default function SettingsScreen() {
   const [saving, setSaving] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [newNombre, setNewNombre] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,20 +60,23 @@ export default function SettingsScreen() {
   }
 
   const handleAdd = async () => {
-    if (!newEmail.trim() || !newNombre.trim()) {
-      Alert.alert('Perfiles', 'Indicá correo y nombre');
+    if (!newEmail.trim() || !newNombre.trim() || !newPassword) {
+      Alert.alert('Perfiles', 'Indicá correo, nombre y contraseña');
+      return;
+    }
+    if (newPassword.length < 8) {
+      Alert.alert('Perfiles', 'La contraseña debe tener al menos 8 caracteres');
       return;
     }
     setSaving(true);
     try {
       await createProfileInvite(newEmail, newNombre, session.user.id);
+      await signUpStaffAccount(newEmail, newPassword, newNombre);
       setNewEmail('');
       setNewNombre('');
+      setNewPassword('');
       await load();
-      Alert.alert(
-        'Invitación creada',
-        'La persona debe ir a «Crear cuenta» con ese correo y elegir su contraseña.'
-      );
+      Alert.alert('Usuario creado', 'Ya puede entrar con ese correo y esa contraseña.');
     } catch (e) {
       const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
       Alert.alert('Error', msg || 'No se pudo agregar el perfil');
@@ -135,7 +140,7 @@ export default function SettingsScreen() {
 
         <Text style={styles.sectionTitle}>Perfiles</Text>
         <Text style={styles.hint}>
-          Agregá correo y nombre. La persona completa su contraseña en «Crear cuenta».
+          Agregá correo, nombre y contraseña. Con eso la persona entra directo, sin pedir acceso.
         </Text>
 
         <Text style={styles.label}>Correo</Text>
@@ -156,11 +161,20 @@ export default function SettingsScreen() {
           placeholder="Nombre visible en registros"
           placeholderTextColor={colors.textMuted}
         />
+        <Text style={styles.label}>Contraseña</Text>
+        <TextInput
+          style={styles.input}
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secureTextEntry
+          placeholder="Mínimo 8 caracteres"
+          placeholderTextColor={colors.textMuted}
+        />
         <Pressable style={styles.addBtn} onPress={handleAdd} disabled={saving}>
           {saving ? (
             <ActivityIndicator color={colors.white} />
           ) : (
-            <Text style={styles.addBtnText}>Agregar perfil</Text>
+            <Text style={styles.addBtnText}>Agregar usuario</Text>
           )}
         </Pressable>
 

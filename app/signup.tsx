@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { Link, Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../lib/auth';
-import { canRegisterEmail } from '../lib/profiles';
 import { Screen } from '../lib/screen';
 import { colors } from '../lib/theme';
 import { fonts } from '../lib/typography';
@@ -42,11 +41,6 @@ export default function SignupScreen() {
     }
     setLoading(true);
     try {
-      const allowed = await canRegisterEmail(email);
-      if (!allowed) {
-        setError('Este correo no tiene invitación. Pedí acceso a la administradora.');
-        return;
-      }
       const err = await signUp(email, password, nombre);
       if (err) {
         setError(err);
@@ -66,7 +60,7 @@ export default function SignupScreen() {
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <Text style={styles.title}>Crear cuenta</Text>
-            <Text style={styles.subtitle}>Usá el correo que te dio la administradora</Text>
+            <Text style={styles.subtitle}>Elegí correo, nombre y contraseña</Text>
 
             <Text style={styles.label}>Correo electrónico</Text>
             <TextInput
